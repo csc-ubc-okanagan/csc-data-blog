@@ -113,9 +113,25 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 </script>
 
+## What this post is about
+
+Missing data are often treated as a nuisance. In this post, I will argue that
+it's actually part of data the data analysis process and can hide critical 
+information about how our data came to be. Here, you'll get:
+
+- **Rubin's missingness framework:** what MCAR, MAR and MNAR mean,
+illustrated with mice eating questionnaires `r emoji::emoji('mouse')`
+- **A small simulation in R:** what each type of missingness does to
+complete-case analysis and to multiple imputation with `mice`
+- **The uncomfortable part:** why you can't necessarily tell one type of missing
+data from another, and how a sensitivity analysis lets you be upfront about that
+
+**Who it's for:** anyone who opened their dataset and seen `NA` staring back.
+You don't need to know the theory already, and the code is optional.
+
 ## An empty cell is not empty
 
-Every grad student has opened a dataset, run `summary()`, and seen it: the dreaded `NA` `r emoji::emoji('scream')`. The usual reaction (and my own past reaction...in the past...I swear) is logistical. *How do I get rid of these?* Drop the rows, move on to the interesting part.
+Every grad student has opened a dataset and seen it: the dreaded `NA` `r emoji::emoji('scream')`. The usual reaction (and my own past reaction...in the past...I swear) is logistical. *How do I get rid of these?* Drop the rows, move on to the interesting part.
 
 Here I argue that `NA` *is* an interesting part. An empty cell is not a lack of information. It is a record that something happened: a participant didn't answer, a mouse ate my homework, or a question didn't apply. The blank has a cause, and that cause is entangled with the very things we're trying to learn about.
 
@@ -172,10 +188,6 @@ Confusingly, MAR does not actually mean missingness is random in the everyday "t
 ### Category 3: Missing Not At Random (MNAR)
 
 Missingness depends on the unobserved values themselves, even after conditioning on everything observed. Let's make it concrete...so, back to the mice. Suppose the questionnaire asks how bad each respondent’s rodent problem is. Respondents with the worst infestations are exactly the ones whose questionnaires get eaten, so the most severe answers (those who scored themselves highest on the 'scale from 1 to 10 how bad is your pest problem') are the most likely to vanish. Knowing whether someone is rural or urban doesn’t fix this, even among rural respondents, the ones with more mice lose more paperwork.
-
-### Ignorability
-
-Under MAR, the missing mechanism is **ignorable**. That's just a fancy way of saying that you can fit a model to the observed data and get valid inference without ever writing down a model for the probability of $R$. Must be nice...
 
 ## It's a small world after all: simulating missingness
 

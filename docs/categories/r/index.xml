@@ -78,9 +78,25 @@ document.addEventListener(&#39;DOMContentLoaded&#39;, function () {
   });
 });
 &lt;/script&gt;
+&lt;div id=&#34;what-this-post-is-about&#34; class=&#34;section level2&#34;&gt;
+&lt;h2&gt;What this post is about&lt;/h2&gt;
+&lt;p&gt;Missing data are often treated as a nuisance. In this post, I will argue that
+it’s actually part of data the data analysis process and can hide critical
+information about how our data came to be. Here, you’ll get:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Rubin’s missingness framework:&lt;/strong&gt; what MCAR, MAR and MNAR mean,
+illustrated with mice eating questionnaires 🐭&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;A small simulation in R:&lt;/strong&gt; what each type of missingness does to
+complete-case analysis and to multiple imputation with &lt;code&gt;mice&lt;/code&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;The uncomfortable part:&lt;/strong&gt; why you can’t necessarily tell one type of missing
+data from another, and how a sensitivity analysis lets you be upfront about that&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;&lt;strong&gt;Who it’s for:&lt;/strong&gt; anyone who opened their dataset and seen &lt;code&gt;NA&lt;/code&gt; staring back.
+You don’t need to know the theory already, and the code is optional.&lt;/p&gt;
+&lt;/div&gt;
 &lt;div id=&#34;an-empty-cell-is-not-empty&#34; class=&#34;section level2&#34;&gt;
 &lt;h2&gt;An empty cell is not empty&lt;/h2&gt;
-&lt;p&gt;Every grad student has opened a dataset, run &lt;code&gt;summary()&lt;/code&gt;, and seen it: the dreaded &lt;code&gt;NA&lt;/code&gt; 😱. The usual reaction (and my own past reaction…in the past…I swear) is logistical. &lt;em&gt;How do I get rid of these?&lt;/em&gt; Drop the rows, move on to the interesting part.&lt;/p&gt;
+&lt;p&gt;Every grad student has opened a dataset and seen it: the dreaded &lt;code&gt;NA&lt;/code&gt; 😱. The usual reaction (and my own past reaction…in the past…I swear) is logistical. &lt;em&gt;How do I get rid of these?&lt;/em&gt; Drop the rows, move on to the interesting part.&lt;/p&gt;
 &lt;p&gt;Here I argue that &lt;code&gt;NA&lt;/code&gt; &lt;em&gt;is&lt;/em&gt; an interesting part. An empty cell is not a lack of information. It is a record that something happened: a participant didn’t answer, a mouse ate my homework, or a question didn’t apply. The blank has a cause, and that cause is entangled with the very things we’re trying to learn about.&lt;/p&gt;
 &lt;p&gt;Put philosophically: &lt;strong&gt;missing data is a problem about the relationship between the world and our observations of it.&lt;/strong&gt; Our dataset is not the population. It is the population &lt;em&gt;filtered through a process that decides what we get to see.&lt;/em&gt;&lt;/p&gt;
 &lt;/div&gt;
@@ -125,10 +141,6 @@ P(R \mid Y_{obs}, Y_{mis}) = P(R \mid Y_{obs}) \ (3)
 &lt;div id=&#34;category-3-missing-not-at-random-mnar&#34; class=&#34;section level3&#34;&gt;
 &lt;h3&gt;Category 3: Missing Not At Random (MNAR)&lt;/h3&gt;
 &lt;p&gt;Missingness depends on the unobserved values themselves, even after conditioning on everything observed. Let’s make it concrete…so, back to the mice. Suppose the questionnaire asks how bad each respondent’s rodent problem is. Respondents with the worst infestations are exactly the ones whose questionnaires get eaten, so the most severe answers (those who scored themselves highest on the ‘scale from 1 to 10 how bad is your pest problem’) are the most likely to vanish. Knowing whether someone is rural or urban doesn’t fix this, even among rural respondents, the ones with more mice lose more paperwork.&lt;/p&gt;
-&lt;/div&gt;
-&lt;div id=&#34;ignorability&#34; class=&#34;section level3&#34;&gt;
-&lt;h3&gt;Ignorability&lt;/h3&gt;
-&lt;p&gt;Under MAR, the missing mechanism is &lt;strong&gt;ignorable&lt;/strong&gt;. That’s just a fancy way of saying that you can fit a model to the observed data and get valid inference without ever writing down a model for the probability of &lt;span class=&#34;math inline&#34;&gt;\(R\)&lt;/span&gt;. Must be nice…&lt;/p&gt;
 &lt;/div&gt;
 &lt;/div&gt;
 &lt;div id=&#34;its-a-small-world-after-all-simulating-missingness&#34; class=&#34;section level2&#34;&gt;
