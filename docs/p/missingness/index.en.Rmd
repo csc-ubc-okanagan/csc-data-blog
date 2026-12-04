@@ -29,6 +29,25 @@ suppressPackageStartupMessages({
 
 theme_set(theme_minimal(base_size = 13))
 set.seed(2026)       # for reproducibility purposes
+
+# Custom chunk option `essential`: chunks marked `#| essential: false` have
+# their source code folded into a collapsible <details> box (output still shows).
+local({
+  default_source <- knitr::knit_hooks$get("source")
+  knitr::knit_hooks$set(source = function(x, options) {
+    out <- default_source(x, options)
+    if (isFALSE(options$essential)) {
+      paste0(
+        '\n\n<details class="code-nonessential">',
+        '<summary>Show code (optional)</summary>\n\n',
+        out,
+        '\n\n</details>\n\n'
+      )
+    } else {
+      out
+    }
+  })
+})
 ```
 
 ```{css}
@@ -45,8 +64,54 @@ set.seed(2026)       # for reproducibility purposes
   font-weight: bold;
   color: #3b82f6;
   margin-top: 0;
+  cursor: pointer;
+}
+details.aside-box {
+  padding: 8px 15px;
+}
+details.aside-box[open] > summary {
+  margin-bottom: 10px;
+}
+details.code-nonessential {
+  margin: 10px 0;
+  border-left: 5px solid #9ca3af;
+  background-color: rgba(156, 163, 175, 0.08);
+  border-radius: 4px;
+  padding: 4px 12px;
+}
+details.code-nonessential > summary {
+  cursor: pointer;
+  font-size: 0.9em;
+  color: #6b7280;
+  font-weight: bold;
+}
+details.code-nonessential[open] > summary {
+  margin-bottom: 6px;
+}
+#toggle-optional-code {
+  font-size: 0.85em;
+  padding: 4px 10px;
+  border: 1px solid #9ca3af;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
 }
 ```
+
+<button id="toggle-optional-code">Show all optional code</button>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var btn = document.getElementById('toggle-optional-code');
+  if (!btn) return;
+  btn.addEventListener('click', function () {
+    var blocks = document.querySelectorAll('details.code-nonessential');
+    var openAll = Array.prototype.some.call(blocks, function (d) { return !d.open; });
+    blocks.forEach(function (d) { d.open = openAll; });
+    btn.textContent = openAll ? 'Hide optional code' : 'Show all optional code';
+  });
+});
+</script>
 
 ## An empty cell is not empty
 
@@ -66,10 +131,12 @@ Before grasping for a technique, it helps to separate three different questions 
 
 3. **Why is it missing?** This is the question Rubin's taxonomy addresses, and it's what the rest of this post discusses.
 
-::: { .aside-box }
-<p class="aside-box-title"> Aside </p>
+<details class="aside-box">
+<summary class="aside-box-title">Aside: a little history</summary>
+
 If you have read any of my other posts you'll know that I can't help but insert *a little* history in...sorry. Donald Rubin is an esteemed American statistician born December 22, 1943 in Washington, D.C. USA. His pioneering work has generated important statistical methods and insights including the expectation-maximization (EM) algorithm (a methodology to estimate statistical parameters for latent variables now widely used in machine learning), the Gelman-Rubin statistic (if you've ever fit a Bayesian model then you'll know what I mean), the Rubin causal model (an important method that helped move modern statistics from estimating associations to causation), and most importantly for this the missing data framework and multiple imputation.  
-:::
+
+</details>
 
 ## There's a hole in the bottom of the (data) sea: Rubin's missing data framework
 
@@ -80,7 +147,7 @@ P(R \mid Y_{obs}, Y_{mis}, \psi). \ (1)
 $$
 
 
-In Equation 1, $R$ is our map of holes, $Y_{\text{obs}}$ are the observed data, $Y_{\text{mis}}$ are the missing data, and $\psi$ are the parameters that control the missingness.  reframes 'missingness' as a something to wring our hands about and *wish* would go away into just another part of the data itself. Now that we can reason we can categorize the processes that may have given rise to our dataset.
+In Equation 1, $R$ is our map of holes, $Y_{\text{obs}}$ are the observed data, $Y_{\text{mis}}$ are the missing data, and $\psi$ are the parameters that control the missingness. This reframes 'missingness' as a something to wring our hands about and *wish* would go away into just another part of the data itself. Now that we can reason we can categorize the processes that may have given rise to our dataset.
 
 ### Category 1: Missing Completely At Random (MCAR)
 
@@ -153,8 +220,9 @@ dat <- list(
 sapply(dat, function(d) round(mean(is.na(d$y)), 2))
 ```
 
-::: { .aside-box }
-<p class="aside-box-title"> Coding missingness </p>
+<details class="aside-box">
+<summary class="aside-box-title">Aside: coding missingness</summary>
+
 If you want a brief primer on the above code read this, otherwise feel free to move on `r emoji::emoji('smile')`. The `plogis()` function (the logistic cumulative distribution function, or inverse logit) takes in a linear predictor on the log-odds scale (or a set of quantiles) and returns a probability (a value between 0 and 1). The formula for `plogis()` is as follows:
 
 $$
@@ -163,12 +231,15 @@ $$
 
 where $x$ is your vector of quantiles (or log-odds), $\mu$ is the location parameter (equal to the mean, default `0`), and $\sigma$ is the scale parameter controlling the spread of the distribution (default `1`). 
 
-So above, when we call `rbinom(n, 1, plogis(-0.7 + 1.5 * z(x)))`, we are generating `n` Bernoulli trials (binomial draws with `1` trial each) where each observation's probability of success (`1`) is $\frac{1}{1 + e^{-(-0.7 + 1.5 \cdot z(x))}}$. Here, `-0.7` sets the baseline log-odds (a ($\frac{1}{1 - e^{-(-0.7)}} \approx 0.33$) of 33%  when $z(x) = 0$), and `1.5` shifts those log-odds based on the z-score of our covariate $x$.
-:::
+So above, when we call `rbinom(n, 1, plogis(-0.7 + 1.5 * z(x)))`, we are generating `n` Bernoulli trials (binomial draws with `1` trial each) where each observation's probability of success (`1`) is $\frac{1}{1 + e^{-(-0.7 + 1.5 \cdot z(x))}}$. Here, `-0.7` sets the baseline log-odds (a ($\frac{1}{1 + e^{-(-0.7)}} \approx 0.33$) of 33%  when $z(x) = 0$), and `1.5` shifts those log-odds based on the z-score of our covariate $x$.
+
+</details>
 
 Here's what each mechanism hides. The grey curve is the full distribution of `y`; the coloured curve is what survives.
 
 ```{r plot-observed, fig.height=3.5}
+#| essential: false
+
 # make a dataframe for plotting purposes
 # rbind the true values and the missing datasets together
 plot_df <- do.call(rbind, lapply(names(dat), function(m) {
@@ -212,7 +283,7 @@ Three takeaways:
 
 - **MCAR:** both the mean and the slope are fine.
 - **MAR:** the mean of y is biased, because we lost mostly high-x, high-y data. But the regression slope is fine. A regression line runs through the middle of the data cloud at each value of x. Under MAR, deletion depends only on x, so at any given x it’s equally likely to remove a point above the line as below it. The middle of the data cloud stays put, so the line, and its slope, stays put too.
-- **MNAR:** both are biased, including the slope, which is shrunk (or attenuated if you wanna be that kind of stats person) because we preferentially lost large residuals (remember the value of our probability in our Bernoulli trials depended on $z(x)$).
+- **MNAR:** both are biased, including the slope, which is shrunk (or attenuated if you wanna be that kind of stats person) because we preferentially lost large residuals (remember the value of our probability in our Bernoulli trials depended on $z(y)$).
 
 ### Multiple imputation
 

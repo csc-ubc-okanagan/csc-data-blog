@@ -23,8 +23,55 @@ math: true
   font-weight: bold;
   color: #3b82f6;
   margin-top: 0;
+  cursor: pointer;
+}
+details.aside-box {
+  padding: 8px 15px;
+}
+details.aside-box[open] > summary {
+  margin-bottom: 10px;
+}
+details.code-nonessential {
+  margin: 10px 0;
+  border-left: 5px solid #9ca3af;
+  background-color: rgba(156, 163, 175, 0.08);
+  border-radius: 4px;
+  padding: 4px 12px;
+}
+details.code-nonessential > summary {
+  cursor: pointer;
+  font-size: 0.9em;
+  color: #6b7280;
+  font-weight: bold;
+}
+details.code-nonessential[open] > summary {
+  margin-bottom: 6px;
+}
+#toggle-optional-code {
+  font-size: 0.85em;
+  padding: 4px 10px;
+  border: 1px solid #9ca3af;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
 }
 </style>
+<button id="toggle-optional-code">
+Show all optional code
+</button>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var btn = document.getElementById('toggle-optional-code');
+  if (!btn) return;
+  btn.addEventListener('click', function () {
+    var blocks = document.querySelectorAll('details.code-nonessential');
+    var openAll = Array.prototype.some.call(blocks, function (d) { return !d.open; });
+    blocks.forEach(function (d) { d.open = openAll; });
+    btn.textContent = openAll ? 'Hide optional code' : 'Show all optional code';
+  });
+});
+</script>
 <div id="an-empty-cell-is-not-empty" class="section level2">
 <h2>An empty cell is not empty</h2>
 <p>Every grad student has opened a dataset, run <code>summary()</code>, and seen it: the dreaded <code>NA</code> 😱. The usual reaction (and my own past reaction…in the past…I swear) is logistical. <em>How do I get rid of these?</em> Drop the rows, move on to the interesting part.</p>
@@ -39,12 +86,12 @@ math: true
 <li><p><strong>What is the target?</strong> If you want the average outcome among everyone <em>who would complete</em> the study, dropout is part of the definition, not a nuisance. If you want the average outcome <em>had everyone completed</em>, you’re asking a counterfactual question. Missing-data methods can only be judged relative to an estimand.</p></li>
 <li><p><strong>Why is it missing?</strong> This is the question Rubin’s taxonomy addresses, and it’s what the rest of this post discusses.</p></li>
 </ol>
-<div class="aside-box">
-<p class="aside-box-title">
-Aside
-</p>
+<details class="aside-box">
+<summary class="aside-box-title">
+Aside: a little history
+</summary>
 <p>If you have read any of my other posts you’ll know that I can’t help but insert <em>a little</em> history in…sorry. Donald Rubin is an esteemed American statistician born December 22, 1943 in Washington, D.C. USA. His pioneering work has generated important statistical methods and insights including the expectation-maximization (EM) algorithm (a methodology to estimate statistical parameters for latent variables now widely used in machine learning), the Gelman-Rubin statistic (if you’ve ever fit a Bayesian model then you’ll know what I mean), the Rubin causal model (an important method that helped move modern statistics from estimating associations to causation), and most importantly for this the missing data framework and multiple imputation.</p>
-</div>
+</details>
 </div>
 <div id="theres-a-hole-in-the-bottom-of-the-data-sea-rubins-missing-data-framework" class="section level2">
 <h2>There’s a hole in the bottom of the (data) sea: Rubin’s missing data framework</h2>
@@ -52,7 +99,7 @@ Aside
 <p><span class="math display">\[
 P(R \mid Y_{obs}, Y_{mis}, \psi). \ (1)
 \]</span></p>
-<p>In Equation 1, <span class="math inline">\(R\)</span> is our map of holes, <span class="math inline">\(Y_{\text{obs}}\)</span> are the observed data, <span class="math inline">\(Y_{\text{mis}}\)</span> are the missing data, and <span class="math inline">\(\psi\)</span> are the parameters that control the missingness. reframes ‘missingness’ as a something to wring our hands about and <em>wish</em> would go away into just another part of the data itself. Now that we can reason we can categorize the processes that may have given rise to our dataset.</p>
+<p>In Equation 1, <span class="math inline">\(R\)</span> is our map of holes, <span class="math inline">\(Y_{\text{obs}}\)</span> are the observed data, <span class="math inline">\(Y_{\text{mis}}\)</span> are the missing data, and <span class="math inline">\(\psi\)</span> are the parameters that control the missingness. This reframes ‘missingness’ as a something to wring our hands about and <em>wish</em> would go away into just another part of the data itself. Now that we can reason we can categorize the processes that may have given rise to our dataset.</p>
 <div id="category-1-missing-completely-at-random-mcar" class="section level3">
 <h3>Category 1: Missing Completely At Random (MCAR)</h3>
 <p><span class="math display">\[
@@ -115,18 +162,22 @@ dat &lt;- list(
 sapply(dat, function(d) round(mean(is.na(d$y)), 2))</code></pre>
 <pre><code>## MCAR  MAR MNAR 
 ## 0.36 0.39 0.38</code></pre>
-<div class="aside-box">
-<p class="aside-box-title">
-Coding missingness
-</p>
+<details class="aside-box">
+<summary class="aside-box-title">
+Aside: coding missingness
+</summary>
 <p>If you want a brief primer on the above code read this, otherwise feel free to move on 😄. The <code>plogis()</code> function (the logistic cumulative distribution function, or inverse logit) takes in a linear predictor on the log-odds scale (or a set of quantiles) and returns a probability (a value between 0 and 1). The formula for <code>plogis()</code> is as follows:</p>
 <p><span class="math display">\[
 F(x) = \frac{1}{1 + e^{-\frac{x-\mu}{\sigma}}} \ (4)
 \]</span></p>
 <p>where <span class="math inline">\(x\)</span> is your vector of quantiles (or log-odds), <span class="math inline">\(\mu\)</span> is the location parameter (equal to the mean, default <code>0</code>), and <span class="math inline">\(\sigma\)</span> is the scale parameter controlling the spread of the distribution (default <code>1</code>).</p>
-<p>So above, when we call <code>rbinom(n, 1, plogis(-0.7 + 1.5 * z(x)))</code>, we are generating <code>n</code> Bernoulli trials (binomial draws with <code>1</code> trial each) where each observation’s probability of success (<code>1</code>) is <span class="math inline">\(\frac{1}{1 + e^{-(-0.7 + 1.5 \cdot z(x))}}\)</span>. Here, <code>-0.7</code> sets the baseline log-odds (a (<span class="math inline">\(\frac{1}{1 - e^{-(-0.7)}} \approx 0.33\)</span>) of 33% when <span class="math inline">\(z(x) = 0\)</span>), and <code>1.5</code> shifts those log-odds based on the z-score of our covariate <span class="math inline">\(x\)</span>.</p>
-</div>
+<p>So above, when we call <code>rbinom(n, 1, plogis(-0.7 + 1.5 * z(x)))</code>, we are generating <code>n</code> Bernoulli trials (binomial draws with <code>1</code> trial each) where each observation’s probability of success (<code>1</code>) is <span class="math inline">\(\frac{1}{1 + e^{-(-0.7 + 1.5 \cdot z(x))}}\)</span>. Here, <code>-0.7</code> sets the baseline log-odds (a (<span class="math inline">\(\frac{1}{1 + e^{-(-0.7)}} \approx 0.33\)</span>) of 33% when <span class="math inline">\(z(x) = 0\)</span>), and <code>1.5</code> shifts those log-odds based on the z-score of our covariate <span class="math inline">\(x\)</span>.</p>
+</details>
 <p>Here’s what each mechanism hides. The grey curve is the full distribution of <code>y</code>; the coloured curve is what survives.</p>
+<details class="code-nonessential">
+<summary>
+Show code (optional)
+</summary>
 <pre class="r"><code># make a dataframe for plotting purposes
 # rbind the true values and the missing datasets together
 plot_df &lt;- do.call(rbind, lapply(names(dat), function(m) {
@@ -150,6 +201,7 @@ ggplot(plot_df, aes(y, colour = which, fill = which)) +
   scale_fill_manual(values = c(&quot;grey70&quot;, &quot;#2C7FB8&quot;)) +
   labs(x = &quot;y&quot;, y = NULL, colour = NULL, fill = NULL) +
   theme(legend.position = &quot;bottom&quot;)</code></pre>
+</details>
 <p><img src="{{< blogdown/postref >}}index.en_files/figure-html/plot-observed-1.png" alt="" width="672" style="display: block; margin: auto;" /></p>
 <p>Under MCAR, the observed data are a close to the true dataset. Under both MAR and MNAR, high values of <code>y</code> are under-represented.</p>
 <div id="what-missingness-hides-complete-case-analysis" class="section level3">
@@ -169,7 +221,7 @@ round(rbind(Truth = truth, cc), 3)</code></pre>
 <ul>
 <li><strong>MCAR:</strong> both the mean and the slope are fine.</li>
 <li><strong>MAR:</strong> the mean of y is biased, because we lost mostly high-x, high-y data. But the regression slope is fine. A regression line runs through the middle of the data cloud at each value of x. Under MAR, deletion depends only on x, so at any given x it’s equally likely to remove a point above the line as below it. The middle of the data cloud stays put, so the line, and its slope, stays put too.</li>
-<li><strong>MNAR:</strong> both are biased, including the slope, which is shrunk (or attenuated if you wanna be that kind of stats person) because we preferentially lost large residuals (remember the value of our probability in our Bernoulli trials depended on <span class="math inline">\(z(x)\)</span>).</li>
+<li><strong>MNAR:</strong> both are biased, including the slope, which is shrunk (or attenuated if you wanna be that kind of stats person) because we preferentially lost large residuals (remember the value of our probability in our Bernoulli trials depended on <span class="math inline">\(z(y)\)</span>).</li>
 </ul>
 </div>
 <div id="multiple-imputation" class="section level3">
